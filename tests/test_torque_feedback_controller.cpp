@@ -12,6 +12,7 @@
 #include <crisp_controllers/torque_feedback_controller.hpp>
 #include <hardware_interface/loaned_command_interface.hpp>
 #include <hardware_interface/loaned_state_interface.hpp>
+#include <pinocchio/algorithm/crba.hpp>
 #include <pinocchio/algorithm/frames.hpp>
 #include <pinocchio/algorithm/jacobian.hpp>
 #include <pinocchio/parsers/urdf.hpp>
@@ -207,6 +208,29 @@ TEST_F(TorqueFeedbackControllerTest, CommandedWrenchMatchesAppliedWrench) {
   EXPECT_TRUE(tau.isApprox(-kFeedbackGain * tau_external, 1e-6)) << tau.transpose();
   EXPECT_TRUE(received.isApprox(expected, 1e-3))
     << "published: " << received.transpose() << "\nexpected:  " << expected.transpose();
+}
+
+TEST_F(TorqueFeedbackControllerTest, DynamicProjectorDoesNotAccelerateTheTool) {
+  start_controller({
+    rclcpp::Parameter("nullspace.projector_type", "dynamic"),
+    rclcpp::Parameter("nullspace.stiffness", 10.0),
+    rclcpp::Parameter("nullspace.max_tau", 50.0),
+  });
+
+  // Moving away from the configuration at activation gives a pure nullspace torque.
+  Eigen::VectorXd offset(kNumJoints);
+  offset << 0.1, -0.2, 0.15, 0.1, -0.1, 0.2, 0.1;
+  const Eigen::VectorXd q = q_ + offset;
+  set_positions(q);
+  const Eigen::VectorXd tau = update();
+
+  pinocchio::Data data(model_);
+  pinocchio::crba(model_, data, q);
+  const Eigen::MatrixXd M = data.M.selfadjointView<Eigen::Upper>();
+  const Eigen::VectorXd acceleration = tool_jacobian(q) * M.ldlt().solve(tau);
+
+  EXPECT_GT(tau.norm(), 0.1);
+  EXPECT_LT(acceleration.norm(), 1e-3) << "tool acceleration: " << acceleration.transpose();
 }
 
 }  // namespace

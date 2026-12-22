@@ -88,6 +88,9 @@ controller_interface::return_type TorqueFeedbackController::update(
 
   if (params_.nullspace.projector_type == "dynamic") {
     pinocchio::computeMinverse(model_, data_, q_);
+    // Pinocchio only fills the upper triangular part of the inverse
+    data_.Minv.triangularView<Eigen::StrictlyLower>() =
+      data_.Minv.transpose().triangularView<Eigen::StrictlyLower>();
     auto Mx_inv = J_ * data_.Minv * J_.transpose();
     auto Mx = pseudo_inverse(Mx_inv);
     auto J_bar = data_.Minv * J_.transpose() * Mx;
