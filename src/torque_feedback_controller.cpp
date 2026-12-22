@@ -290,9 +290,9 @@ void TorqueFeedbackController::target_joint_callback_(
 }
 
 void TorqueFeedbackController::publish_wrench_callback_() {
-  // Convert joint torques to Cartesian wrench using Jacobian transpose
-  // F = J^T * tau
-  Eigen::VectorXd wrench_commanded = J_.transpose() * tau_commanded_;
+  // Convert joint torques to Cartesian wrench by solving tau = J^T * F
+  // F = pinv(J^T) * tau
+  Eigen::VectorXd wrench_commanded = pseudo_inverse(J_.transpose()) * tau_commanded_;
 
   // Create and publish wrench message
   auto wrench_msg = geometry_msgs::msg::WrenchStamped();

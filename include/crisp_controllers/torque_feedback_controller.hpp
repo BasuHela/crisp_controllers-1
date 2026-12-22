@@ -128,7 +128,7 @@ private:
   /**
    * @brief Callback for wrench publishing timer
    *
-   * Computes and publishes the commanded wrench using the Jacobian transpose
+   * Computes and publishes the commanded wrench using the pseudo-inverse of the transposed Jacobian
    */
   void publish_wrench_callback_();
 

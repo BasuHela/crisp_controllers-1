@@ -215,6 +215,17 @@ if(BUILD_TESTING)
   target_link_libraries(test_pseudo_inverse
     Eigen3::Eigen
   )
+
+  # The test uses the ros2_control API that Jazzy introduced
+  if(controller_interface_VERSION VERSION_GREATER_EQUAL 4.0.0)
+    ament_add_gtest(test_torque_feedback_controller
+      tests/test_torque_feedback_controller.cpp
+    )
+    target_link_libraries(test_torque_feedback_controller
+      ${PROJECT_NAME}
+      torque_feedback_controller_parameters
+    )
+  endif()
 endif()
 
 ament_package()
